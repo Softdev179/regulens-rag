@@ -1,0 +1,30 @@
+{"id": "q01", "question": "How often must KYC be updated for a high risk customer?", "doc": "kyc_policy", "section": "5.", "facts": ["2 years"]}
+{"id": "q02", "question": "What is the re-KYC period for low risk customers?", "doc": "kyc_policy", "section": "5.", "facts": ["10 years"]}
+{"id": "q03", "question": "Within how many days must new customer KYC records be uploaded to CKYCR?", "doc": "kyc_policy", "section": "7.", "facts": ["10 days"]}
+{"id": "q04", "question": "What happens to an account if the customer does not complete re-KYC after the reminders?", "doc": "kyc_policy", "section": "6.", "facts": ["partial freeze"]}
+{"id": "q05", "question": "How many reminders are sent before an account is partially frozen?", "doc": "kyc_policy", "section": "6.", "facts": ["three"]}
+{"id": "q06", "question": "Which customers are always classified as high risk?", "doc": "kyc_policy", "section": "2.", "facts": ["politically exposed"]}
+{"id": "q07", "question": "During video KYC, how does the official confirm the customer is in India?", "doc": "kyc_policy", "section": "4.", "facts": ["geo-tagging"]}
+{"id": "q08", "question": "Is PAN mandatory for opening an account?", "doc": "kyc_policy", "section": "3.", "facts": ["Form 60"]}
+{"id": "q09", "question": "How long are identification records preserved after an account is closed?", "doc": "kyc_policy", "section": "8.", "facts": ["five years"]}
+{"id": "q10", "question": "What is the maximum customer liability for a Basic Savings Bank Deposit account if fraud is reported in 5 working days?", "doc": "digital_fraud_liability_policy", "section": "4.", "facts": ["5,000"]}
+{"id": "q11", "question": "Within how many working days must a customer report a third-party breach to get zero liability?", "doc": "digital_fraud_liability_policy", "section": "3.", "facts": ["3 working days"]}
+{"id": "q12", "question": "How quickly must the bank shadow credit the disputed amount after an unauthorised transaction report?", "doc": "digital_fraud_liability_policy", "section": "6.", "facts": ["10 working days"]}
+{"id": "q13", "question": "Who bears the loss if a customer shares their OTP with a fraudster?", "doc": "digital_fraud_liability_policy", "section": "5.", "facts": ["customer bears the entire loss"]}
+{"id": "q14", "question": "How fast does the bank block a card after a fraud report?", "doc": "digital_fraud_liability_policy", "section": "2.", "facts": ["15 minutes"]}
+{"id": "q15", "question": "What is the liability cap for a business current account in a third-party breach reported late?", "doc": "digital_fraud_liability_policy", "section": "4.", "facts": ["25,000"]}
+{"id": "q16", "question": "What happens if the bank does not resolve a fraud complaint within 90 days?", "doc": "digital_fraud_liability_policy", "section": "6.", "facts": ["zero liability"]}
+{"id": "q17", "question": "When can a customer approach the external banking ombudsman?", "doc": "grievance_redressal_policy", "section": "4.", "facts": ["30 days"]}
+{"id": "q18", "question": "Who must review a complaint before the bank rejects it?", "doc": "grievance_redressal_policy", "section": "3.", "facts": ["Internal Ombudsman"]}
+{"id": "q19", "question": "What compensation is paid for delay in reversing a failed ATM transaction?", "doc": "grievance_redressal_policy", "section": "7.", "facts": ["Rs 100 per day"]}
+{"id": "q20", "question": "When is a complaint escalated to the Principal Nodal Officer?", "doc": "grievance_redressal_policy", "section": "2.", "facts": ["21 days"]}
+{"id": "q21", "question": "How soon is a complaint acknowledged?", "doc": "grievance_redressal_policy", "section": "5.", "facts": ["24 hours"]}
+{"id": "q22", "question": "Can customer data be sent to an external LLM?", "doc": "data_privacy_policy", "section": "4.", "facts": ["Information Security Committee"]}
+{"id": "q23", "question": "How long is CCTV footage from ATMs retained?", "doc": "data_privacy_policy", "section": "5.", "facts": ["90 days"]}
+{"id": "q24", "question": "What encryption is required for restricted data at rest?", "doc": "data_privacy_policy", "section": "2.", "facts": ["AES-256"]}
+{"id": "q25", "question": "Within how many hours must a data breach be reported to the CISO?", "doc": "data_privacy_policy", "section": "6.", "facts": ["2 hours"]}
+{"id": "q26", "question": "Can the CVV be stored after authorisation?", "doc": "data_privacy_policy", "section": "3.", "facts": ["never"]}
+{"id": "q27", "question": "How long are transaction records retained?", "doc": "data_privacy_policy", "section": "5.", "facts": ["10 years"]}
+{"id": "u01", "question": "What is the interest rate on a 5 year fixed deposit for senior citizens?", "doc": null, "section": null, "facts": []}
+{"id": "u02", "question": "What is the minimum balance for a premium salary account?", "doc": null, "section": null, "facts": []}
+{"id": "u03", "question": "Who won the cricket world cup in 2011?", "doc": null, "section": null, "facts": []}
