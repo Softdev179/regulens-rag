@@ -49,9 +49,17 @@ class AskResponse(BaseModel):
     refused: bool = False
     cached: bool = False
     latency_ms: float
+    # Which model wrote the answer: the configured LLM, the offline fallback, or none (refused).
+    answered_by: str = "llm"
     usage: dict = Field(default_factory=dict)
 
 
 class IngestResponse(BaseModel):
     documents: int
+    chunks: int
+
+
+class DocumentInfo(BaseModel):
+    doc_id: str
+    title: str
     chunks: int

@@ -11,7 +11,7 @@ from app.embeddings import Embedder, build_embedder
 from app.generation import REFUSAL, SYSTEM_PROMPT, build_user_prompt, extract_citations, is_refusal
 from app.ingestion.chunker import chunk_document
 from app.ingestion.loader import RawDocument, load_directory
-from app.llm import LLM, build_llm
+from app.llm import LLM, FakeLLM, build_llm
 from app.models import AskResponse, Citation
 from app.pii import redact
 from app.retrieval import HybridRetriever, Reranker, build_reranker
@@ -32,6 +32,8 @@ class RagPipeline:
                                          reranker or build_reranker(settings), settings)
         self.llm = llm or build_llm(settings)
         self.cache = SemanticCache(settings.semantic_cache_threshold) if settings.semantic_cache else None
+        self.fallback_llm = FakeLLM() if settings.llm_fallback_offline else None
+        self.documents: dict[str, dict] = {}  # doc_id -> {"title", "chunk_ids"}, for the UI
 
     # ------------------------------------------------------------------ ingest
     def ingest_documents(self, docs: list[RawDocument]) -> int:
@@ -40,6 +42,10 @@ class RagPipeline:
             return 0
         vectors = self.embedder.embed([c.text for c in chunks])
         self.store.add(chunks, vectors)
+        for c in chunks:
+            # A set, because re-ingesting a document upserts its chunks rather than adding more.
+            info = self.documents.setdefault(c.doc_id, {"title": c.title or c.doc_id, "chunk_ids": set()})
+            info["chunk_ids"].add(c.id)
         if self.cache:
             self.cache.clear()  # corpus changed: cached answers may now be wrong
         log.info("ingested %d docs -> %d chunks", len(docs), len(chunks))
@@ -65,10 +71,21 @@ class RagPipeline:
 
         # Guardrail: don't let the LLM "answer" from irrelevant context.
         if not contexts or contexts[0].score < self.s.min_relevance:
-            return AskResponse(answer=REFUSAL, citations=[], refused=True,
-                               latency_ms=_ms(start), usage={"pii_redacted": pii_counts})
+            return AskResponse(answer=REFUSAL, citations=[], refused=True, answered_by="guardrail",
+                               latency_ms=_ms(start),
+                               usage={"pii_redacted": pii_counts,
+                                      "top_score": round(contexts[0].score, 4) if contexts else None})
 
-        result = self.llm.complete(SYSTEM_PROMPT, build_user_prompt(question, contexts))
+        prompt = build_user_prompt(question, contexts)
+        answered_by = "offline" if isinstance(self.llm, FakeLLM) else "llm"
+        try:
+            result = self.llm.complete(SYSTEM_PROMPT, prompt)
+        except Exception as e:  # rate limit, outage, bad key: degrade instead of failing
+            if self.fallback_llm is None:
+                raise
+            log.warning("LLM call failed (%s); answering with the offline fallback", type(e).__name__)
+            result = self.fallback_llm.complete(SYSTEM_PROMPT, prompt)
+            answered_by = "offline-fallback"
         answer, refs = extract_citations(result.text, len(contexts))
         refused = is_refusal(answer)
 
@@ -79,10 +96,11 @@ class RagPipeline:
             for r in refs
         ]
         response = AskResponse(answer=answer, citations=[] if refused else citations,
-                               refused=refused, latency_ms=_ms(start),
+                               refused=refused, latency_ms=_ms(start), answered_by=answered_by,
                                usage={**result.usage, "pii_redacted": pii_counts,
                                       "retrieved": [c.chunk.id for c in contexts]})
-        if self.cache and not refused:
+        # Don't cache fallback answers: once the LLM is back, the question deserves a real answer.
+        if self.cache and not refused and answered_by != "offline-fallback":
             self.cache.put(question, qvec, response)
         return response
 

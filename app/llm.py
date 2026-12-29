@@ -84,4 +84,4 @@ def build_llm(s: Settings) -> LLM:
     if s.llm_provider == "fake":
         return FakeLLM()
     return OpenAICompatibleLLM(s.llm_base_url, s.llm_api_key, s.llm_model, s.llm_temperature,
-                               s.llm_timeout_s)
+                               s.llm_timeout_s, max(1, s.llm_max_retries))

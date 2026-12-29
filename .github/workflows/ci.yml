@@ -34,3 +34,21 @@ jobs:
         with:
           name: eval-results
           path: eval/results.md
+
+  docker:
+    # Builds the exact image Render deploys and smoke-tests it the way Render runs it ($PORT).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t regulens .
+      - name: Run container like Render (offline LLM, sample docs ingested at startup)
+        run: |
+          docker run -d --name app -p 10000:10000 -e PORT=10000 -e LLM_PROVIDER=fake \
+            -e AUTO_INGEST_DIR=data/sample_docs -e RATE_LIMIT_PER_MINUTE=10 regulens
+          for i in $(seq 1 30); do curl -sf localhost:10000/health && break; sleep 2; done
+          curl -sf localhost:10000/documents
+          curl -sf -X POST localhost:10000/ask -H 'Content-Type: application/json' \
+            -d '{"question":"Within how many days must a customer report unauthorised transactions?"}' | tee ask.json
+          grep -q '"citations":\[{' ask.json
+      - if: failure()
+        run: docker logs app

@@ -19,6 +19,10 @@ class Settings(BaseSettings):
     llm_model: str = "llama3.1:8b"
     llm_temperature: float = 0.0
     llm_timeout_s: float = 60.0
+    llm_max_retries: int = 3
+    # If the LLM call fails (rate limit, outage, bad key) answer with the offline extractive
+    # model instead of returning a 500. The response says which one answered.
+    llm_fallback_offline: bool = True
 
     # --- Embeddings ---
     # "openai_compatible": call /embeddings on the endpoint above (or EMBED_BASE_URL)
@@ -49,6 +53,16 @@ class Settings(BaseSettings):
     redact_pii: bool = True
     semantic_cache: bool = True
     semantic_cache_threshold: float = 0.97
+
+    # --- Deployment / public demo ---
+    cors_origins: str = "*"  # comma-separated list of allowed browser origins
+    auto_ingest_dir: str | None = None  # e.g. data/sample_docs: ingest at startup
+    max_store_chunks: int = 5000  # uploads are refused past this (protects a small instance)
+    max_upload_mb: int = 20
+    rate_limit_per_minute: int = 0  # per client IP for /ask and uploads; 0 = off
+    # Cap across all clients. X-Forwarded-For can be spoofed, so the per-IP limit is
+    # best-effort; this one is what actually protects the free LLM quota.
+    rate_limit_global_per_minute: int = 0
 
 
 @lru_cache
