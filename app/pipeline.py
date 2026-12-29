@@ -98,7 +98,10 @@ class RagPipeline:
         response = AskResponse(answer=answer, citations=[] if refused else citations,
                                refused=refused, latency_ms=_ms(start), answered_by=answered_by,
                                usage={**result.usage, "pii_redacted": pii_counts,
-                                      "retrieved": [c.chunk.id for c in contexts]})
+                                      "retrieved": [c.chunk.id for c in contexts],
+                                      "retrieved_scores": [round(c.score, 4) for c in contexts],
+                                      "top_score": round(contexts[0].score, 4),
+                                      "min_relevance": self.s.min_relevance})
         # Don't cache fallback answers: once the LLM is back, the question deserves a real answer.
         if self.cache and not refused and answered_by != "offline-fallback":
             self.cache.put(question, qvec, response)
