@@ -73,7 +73,7 @@ def health() -> dict:
 @app.get("/")
 def root() -> dict:
     """What a person sees when they open the service's bare URL."""
-    demo = os.getenv("DEMO_URL", "https://ai-portfolio.onrender.com")
+    demo = os.getenv("DEMO_URL", "https://ai-portfolio-spx6.onrender.com")
     return {"service": "ReguLens RAG API",
             "what": "Answers questions about bank policy documents with citations: hybrid vector and "
                     "keyword search, reranking, a relevance guard, PII masking and citation checks.",
