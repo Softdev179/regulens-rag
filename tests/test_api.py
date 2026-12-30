@@ -109,3 +109,8 @@ def test_global_limit_applies_across_clients(client):
     finally:
         main.global_limiter = real
     assert (a.status_code, b.status_code) == (200, 429)
+
+
+def test_root_describes_the_service(client):
+    body = client.get("/").json()
+    assert body["service"] == "ReguLens RAG API" and body["try_it"].endswith("#regulens")

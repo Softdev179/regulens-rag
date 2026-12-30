@@ -6,6 +6,7 @@ Docs: http://localhost:8000/docs
 from __future__ import annotations
 
 import logging
+import os
 import shutil
 import tempfile
 from contextlib import asynccontextmanager
@@ -67,6 +68,17 @@ def health() -> dict:
     cache = p.cache
     return {"status": "ok", "chunks": p.store.count(),
             "cache": {"hits": cache.hits, "misses": cache.misses} if cache else None}
+
+
+@app.get("/")
+def root() -> dict:
+    """What a person sees when they open the service's bare URL."""
+    demo = os.getenv("DEMO_URL", "https://ai-portfolio.onrender.com")
+    return {"service": "ReguLens RAG API",
+            "what": "Answers questions about bank policy documents with citations: hybrid vector and "
+                    "keyword search, reranking, a relevance guard, PII masking and citation checks.",
+            "try_it": f"{demo}/#regulens", "api_docs": "/docs",
+            "source": "https://github.com/Softdev179/regulens-rag"}
 
 
 @app.get("/info")
