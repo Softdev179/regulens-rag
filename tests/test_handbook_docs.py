@@ -128,3 +128,13 @@ def test_offline_answer_does_not_repeat_a_sentence_from_overlapping_chunks():
 def test_offline_answer_with_no_overlap_says_not_found():
     answer = FakeLLM().complete("", _prompt("Unrelated words only here.", question="kubernetes")).text
     assert "could not find" in answer
+
+
+def test_bullet_list_facts_without_full_stops_are_kept():
+    # Regression: requiring a final full stop dropped the answer to "How long is CCTV footage kept?"
+    body = ("- Transaction records: 10 years from the date of transaction\n"
+            "- CCTV footage from branches and ATMs: 90 days, or longer if linked to an open investigation")
+    assert any("CCTV footage" in x for x in _prose_sentences(body))
+    answer = FakeLLM().complete("", _prompt(body, "Submission of the PAN or Form 60 is mandatory for all accounts.",
+                                            question="How long is CCTV footage from ATMs kept?")).text
+    assert answer.startswith("CCTV footage from branches and ATMs: 90 days")
