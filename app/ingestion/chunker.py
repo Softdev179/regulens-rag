@@ -1,9 +1,10 @@
 """Section-aware chunking.
 
 Regulatory documents are organised by numbered clauses ("4.2 Re-KYC frequency") or
-Markdown headings. Splitting on those boundaries first keeps each chunk about one
-rule, which improves both retrieval precision and citation quality compared with
-fixed-size windows that cut clauses in half.
+Markdown headings; handbooks and FAQs by question headings ("What is the GIL?").
+Splitting on those boundaries first keeps each chunk about one rule, which improves
+both retrieval precision and citation quality compared with fixed-size windows that cut
+clauses in half.
 
 Algorithm:
 1. Split the document into sections at headings / numbered clause lines.
@@ -22,9 +23,16 @@ import re
 from app.ingestion.loader import RawDocument
 from app.models import Chunk
 
-# "# Heading", "## Heading", "4.", "4.2", "4.2.1 Title", "Section 7", "Annexure II"
+# "# Heading", "## Heading", "4.", "4.2", "4.2.1 Title", "Section 7", "Annexure II",
+# "02 / Collections and complexity" (handbook style), and FAQ-style question headings.
 HEADING_RE = re.compile(
-    r"^(#{1,6}\s+.+|\d+(\.\d+){0,3}\.?\s+[A-Z].{0,120}|(Section|SECTION|Annex(ure)?|ANNEX(URE)?)\s+[\w\-]+.*)$"
+    r"^(#{1,6}\s+.+"
+    r"|[1-9]\d*(\.\d+){0,3}\.?\s+[A-Z][^.!?]{0,75}"      # numbered clause title, not a sentence
+    r"|\d{1,2}\s+/\s+[A-Z].{0,80}"                          # "02 / Collections and complexity"
+    r"|[A-Z][^=(){}\[\]<>]{8,110}\?"                        # "List versus tuple versus set?"
+    r"|(Explain|Describe|Compare|Implement|Predict output:)\s[^=(){}\[\]<>]{3,100}\.?"  # "Explain X."
+    r"|[A-Z][\w ,'-]{2,60}\s\|\s[A-Z][\w ,'/-]{2,60}"          # "Two sum | Hash map"
+    r"|(Section|SECTION|Annex(ure)?|ANNEX(URE)?)\s+[\w\-]+.*)$"
 )
 SENTENCE_RE = re.compile(r"(?<=[.!?])\s+(?=[A-Z(\"'])")
 

@@ -25,11 +25,52 @@ def _clean(text: str) -> str:
     return text.strip()
 
 
+def _edge_key(line: str) -> str:
+    """Page-independent form of a header/footer line: digits collapsed, so "Handbook 4" and
+    "Handbook 5" (or "Page 3 of 28") compare equal."""
+    return re.sub(r"\d+", "#", line.strip().lower())
+
+
+def strip_running_lines(pages: list[str], edge: int = 2, min_share: float = 0.5) -> list[str]:
+    """Remove running headers, footers and page numbers.
+
+    Only the first and last ``edge`` lines of each page are candidates, so body text that
+    happens to repeat is never touched. A candidate is removed when its digit-collapsed form
+    appears at an edge on at least ``min_share`` of the pages (needs 3+ pages to judge).
+    Without this, a header like "PYTHON / INTERVIEW HANDBOOK 4" lands inside chunks, becomes
+    the document title, and shows up in answers.
+    """
+    if len(pages) < 3:
+        return pages
+    split = [p.splitlines() for p in pages]
+
+    def edge_positions(lines: list[str]) -> list[int]:
+        content = [i for i, ln in enumerate(lines) if ln.strip()]
+        # On a short page the "edges" would be the whole page: then only the very first and
+        # last lines are candidates, so body text is never mistaken for a header.
+        k = edge if len(content) > 2 * edge else 1
+        return sorted(set(content[:k] + content[-k:]))
+
+    seen: dict[str, int] = {}
+    for lines in split:
+        for key in {_edge_key(lines[i]) for i in edge_positions(lines)}:
+            seen[key] = seen.get(key, 0) + 1
+    running = {k for k, n in seen.items() if n >= max(3, min_share * len(pages))}
+    running |= {"#", "page #", "page # of #", "- # -", "# / #"}  # bare page numbers
+    out = []
+    for lines in split:
+        edges = set(edge_positions(lines))
+        out.append("\n".join(ln for i, ln in enumerate(lines)
+                             if not (i in edges and _edge_key(ln) in running)))
+    return out
+
+
 def _read_pdf(path: Path) -> str:
     from pypdf import PdfReader  # imported lazily: only needed for PDFs
 
     reader = PdfReader(str(path))
-    return "\n\n".join(page.extract_text() or "" for page in reader.pages)
+    pages = strip_running_lines([page.extract_text() or "" for page in reader.pages])
+    return "\n\n".join(pages)
 
 
 def _title_from(text: str, fallback: str) -> str:

@@ -59,6 +59,8 @@ class FakeLLM:
     Lets the full pipeline, citation checks and eval run without an API key. Real LLM
     numbers come from `python -m eval.run_eval --llm real`."""
 
+    MAX_SENTENCES = 3
+
     def complete(self, system: str, user: str) -> LLMResult:
         from app.text import tokenize
 
@@ -68,16 +70,53 @@ class FakeLLM:
                             user, re.S)
         if not blocks:
             return LLMResult("I could not find this in the provided documents.")
-        parts = []
-        for ref, body in blocks[:2]:
-            body_lines = [ln for ln in body.strip().splitlines() if not ln.startswith("[")]
-            text = " ".join(ln.strip().lstrip("-").strip() for ln in body_lines)
-            sentences = [x for x in re.split(r"(?<=[.!?])\s+", text) if x]
-            if not sentences:
-                continue
-            best = max(sentences, key=lambda x: len(q_terms & set(tokenize(x))))
-            parts.append(f"{best} [{ref}]")
-        return LLMResult(" ".join(parts), {"prompt_tokens": len(user) // 4})
+        scored = []  # (score, block order, sentence order, ref, sentence)
+        for b, (ref, body) in enumerate(blocks[:3]):
+            for i, sent in enumerate(_prose_sentences(body)):
+                overlap = len(q_terms & set(tokenize(sent)))
+                if overlap:
+                    # Earlier (better-ranked) blocks win ties; a mild length penalty stops one
+                    # long run-on line from beating a precise sentence.
+                    scored.append((overlap - 0.3 * b - len(sent) / 1000, b, i, ref, sent))
+        if not scored:
+            return LLMResult("I could not find this in the provided documents.")
+        best, seen = [], set()
+        for item in sorted(scored, reverse=True):  # overlapping chunks repeat sentences
+            if item[4] not in seen:
+                seen.add(item[4])
+                best.append(item)
+            if len(best) == self.MAX_SENTENCES:
+                break
+        best.sort(key=lambda x: (x[1], x[2]))  # read in document order
+        answer = " ".join(f"{sent} [{ref}]" for _, _, _, ref, sent in best)
+        return LLMResult(answer, {"prompt_tokens": len(user) // 4})
+
+
+_CODE_LINE = re.compile(
+    r"^\s*(assert|def|class|import|from|return|for|while|if|elif|else|try|except|finally|with|print|"
+    r"async|await|yield|raise|@|#|>>>)\b|[=]{1,2}|\w+\(.*\)\s*$|^[\]\[{}(),:;]+$"
+)
+
+
+def _prose_sentences(body: str) -> list[str]:
+    """Sentences of natural-language text in a context block. Lines that look like code, and
+    heading lines (short, or ending with '?'), are skipped: an extractive answer should quote
+    the explanation, not the snippet or the question it came from."""
+    lines = []
+    for ln in body.strip().splitlines():
+        ln = ln.strip().lstrip("-").strip()
+        if not ln or ln.startswith("[") or _CODE_LINE.search(ln):
+            continue
+        lines.append(ln)
+    text = " ".join(lines)
+    out = []
+    for sent in re.split(r"(?<=[.!])\s+(?=[A-Z(\"'])", text):
+        sent = sent.strip()
+        if "?" in sent:  # drop a question heading glued to the start of the sentence
+            sent = sent.rsplit("?", 1)[-1].strip()
+        if len(sent.split()) >= 4 and sent[-1:] in ".!)":
+            out.append(sent)
+    return out
 
 
 def build_llm(s: Settings) -> LLM:
